@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -16,6 +17,11 @@ namespace Nexus.Infrastructure.Persistence.Migrations;
 /// second empty migration) reports no model changes. If the snapshot drifted,
 /// regenerate with `dotnet ef migrations remove` + `dotnet ef migrations add`.
 /// </summary>
+// Fixed 2026-11-30: without these two attributes EF Core found NO
+// migrations at runtime ("No migrations were found in assembly
+// 'Nexus.Infrastructure'") and MigrateAsync created an empty database.
+[DbContext(typeof(NexusDbContext))]
+[Migration("20261129_InitialIdentity")]
 public partial class InitialIdentity : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
