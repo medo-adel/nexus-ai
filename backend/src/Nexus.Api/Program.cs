@@ -102,18 +102,15 @@ try
             Scheme = "bearer",
             BearerFormat = "JWT",
         });
+        // Microsoft.OpenApi 2.x: the requirement dictionary is keyed by
+        // OpenApiSecuritySchemeReference (constructed with the scheme id),
+        // not by an OpenApiSecurityScheme with a Reference property —
+        // OpenApiReference and the Reference property were removed in v2.
         options.AddSecurityRequirement(new OpenApiSecurityRequirement
         {
             {
-                new OpenApiSecurityScheme
-                {
-                    Reference = new OpenApiReference
-                    {
-                        Type = ReferenceType.SecurityScheme,
-                        Id = "Bearer",
-                    },
-                },
-                Array.Empty<string>()
+                new OpenApiSecuritySchemeReference("Bearer"),
+                new List<string>()
             },
         });
     });
