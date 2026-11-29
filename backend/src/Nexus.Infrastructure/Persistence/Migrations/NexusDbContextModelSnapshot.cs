@@ -912,11 +912,12 @@ public partial class NexusDbContextModelSnapshot : ModelSnapshot
             b.Navigation("Chunks");
         });
 
-        modelBuilder.Entity("Nexus.Domain.Workflows.WorkflowDefinition", b =>
-        {
-            b.Navigation("Instances");
-        });
-
+        // Ordering rule (fixed 2026-11-30): a bare b.Navigation("X") throws
+        // unless the navigation already exists, and these snapshot entity
+        // types are Dictionary-backed, so navigations exist ONLY after the
+        // HasOne/WithMany that creates them. Dependent-side blocks first,
+        // principal-side Navigation blocks after them — the pattern the
+        // rest of this file already follows.
         modelBuilder.Entity("Nexus.Domain.Workflows.Workflow", b =>
         {
             b.HasOne("Nexus.Domain.Workflows.WorkflowDefinition", "Definition")
@@ -925,7 +926,6 @@ public partial class NexusDbContextModelSnapshot : ModelSnapshot
                 .OnDelete(DeleteBehavior.NoAction)
                 .IsRequired();
             b.Navigation("Definition");
-            b.Navigation("Tasks");
         });
 
         modelBuilder.Entity("Nexus.Domain.Workflows.Task", b =>
@@ -935,6 +935,16 @@ public partial class NexusDbContextModelSnapshot : ModelSnapshot
                 .HasForeignKey("WorkflowId")
                 .OnDelete(DeleteBehavior.NoAction);
             b.Navigation("Workflow");
+        });
+
+        modelBuilder.Entity("Nexus.Domain.Workflows.WorkflowDefinition", b =>
+        {
+            b.Navigation("Instances");
+        });
+
+        modelBuilder.Entity("Nexus.Domain.Workflows.Workflow", b =>
+        {
+            b.Navigation("Tasks");
         });
 
         modelBuilder.Entity("Nexus.Domain.Memory.Conversation", b =>
