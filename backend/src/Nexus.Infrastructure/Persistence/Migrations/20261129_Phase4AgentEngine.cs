@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -19,6 +20,10 @@ namespace Nexus.Infrastructure.Persistence.Migrations;
 /// Tool catalog rows are NOT seeded here: ToolSeed.SeedAsync seeds them
 /// at startup (like PermissionSeed in Phase 3).
 /// </summary>
+// Fixed 2026-11-30: without these two attributes EF Core found NO
+// migrations at runtime (see 20261129_InitialIdentity.cs).
+[DbContext(typeof(NexusDbContext))]
+[Migration("20261129_Phase4AgentEngine")]
 public partial class Phase4AgentEngine : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

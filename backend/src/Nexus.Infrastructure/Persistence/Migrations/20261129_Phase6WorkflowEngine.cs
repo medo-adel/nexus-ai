@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -22,6 +23,10 @@ namespace Nexus.Infrastructure.Persistence.Migrations;
 /// so the migration stores a `Status` column instead (see
 /// WorkflowDefinition.cs). No `is_active` column exists.
 /// </summary>
+// Fixed 2026-11-30: without these two attributes EF Core found NO
+// migrations at runtime (see 20261129_InitialIdentity.cs).
+[DbContext(typeof(NexusDbContext))]
+[Migration("20261129_Phase6WorkflowEngine")]
 public partial class Phase6WorkflowEngine : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -16,6 +17,10 @@ namespace Nexus.Infrastructure.Persistence.Migrations;
 /// hand-written snapshot drifted — regenerate it, do not hand-edit the
 /// model, and record what changed.
 /// </summary>
+// Fixed 2026-11-30: without these two attributes EF Core found NO
+// migrations at runtime (see 20261129_InitialIdentity.cs).
+[DbContext(typeof(NexusDbContext))]
+[Migration("20261129_Phase5MemoryRag")]
 public partial class Phase5MemoryRag : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
