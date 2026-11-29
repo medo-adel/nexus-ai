@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using Nexus.Api.Authorization;
 using Nexus.Api.Health;
 using Nexus.Api.Hubs;
@@ -77,6 +78,45 @@ try
         {
             options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
         });
+
+    // ---- Swagger / OpenAPI (Development only) ----
+    // UI at http://localhost:5000/swagger once the API is running.
+    // The Authorize button sends the JWT as `Authorization: Bearer <token>`
+    // (same scheme as JwtBearer); get a token by registering an org or
+    // logging in (runbook: Phase 3) and paste `auth.accessToken`.
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddSwaggerGen(options =>
+    {
+        options.SwaggerDoc("v1", new OpenApiInfo
+        {
+            Title = "NEXUS AI API",
+            Version = "v1",
+            Description = "Autonomous Multi-Agent Business Operating System — REST API.",
+        });
+        options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+        {
+            Description = "JWT Authorization header using the Bearer scheme. Example: \"Bearer {token}\"",
+            Name = "Authorization",
+            In = ParameterLocation.Header,
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+        });
+        options.AddSecurityRequirement(new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference
+                    {
+                        Type = ReferenceType.SecurityScheme,
+                        Id = "Bearer",
+                    },
+                },
+                Array.Empty<string>()
+            },
+        });
+    });
 
     // Infrastructure: DbContext, repositories, token services, Redis-or-memory stores.
     builder.Services.AddNexusInfrastructure(builder.Configuration, builder.Environment);
@@ -166,6 +206,15 @@ try
     builder.Services.AddHostedService<RetentionPurgeService>(); // Phase 8: retention purge (disabled + dry-run by default)
 
     var app = builder.Build();
+
+    // Swagger UI (Development only): http://localhost:5000/swagger.
+    // Registered before the security-headers middleware so the UI's
+    // scripts/styles are not blocked by the CSP.
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseSwagger();
+        app.UseSwaggerUI();
+    }
 
     // Order matters: security headers first (so even errors carry them),
     // then correlation ID (so logs + health + errors carry it),

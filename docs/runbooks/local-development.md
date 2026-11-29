@@ -82,6 +82,14 @@ curl.exe -s -X POST http://localhost:5000/api/v1/auth/login `
 Full verification commands (including the cross-tenant 403 check) are in
 `docs/handover/phase3.md`.
 
+## Swagger UI (Development only)
+
+With the API running (`dotnet run` from `backend/src/Nexus.Api`, Development
+environment), open http://localhost:5000/swagger. The UI lists every
+endpoint; click **Authorize** and paste the `auth.accessToken` from the
+register-org or login response (Swagger adds the `Bearer ` prefix itself).
+Swagger is registered only in Development — it is not served in Production.
+
 ## Stop
 
 ```bash
