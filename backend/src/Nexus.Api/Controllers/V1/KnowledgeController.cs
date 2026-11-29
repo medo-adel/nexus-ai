@@ -41,25 +41,23 @@ public sealed class KnowledgeController : ApiControllerBase
     [RequestSizeLimit(52_428_800)]
     public async Task<IActionResult> UploadDocument(
         Guid organizationId,
-        [FromForm] IFormFile file,
-        [FromForm] string? language,
-        [FromForm] string? title,
+        [FromForm] UploadDocumentForm form,
         CancellationToken ct)
     {
-        if (file is null)
+        if (form?.File is null)
         {
             return ErrorResult("validation_failed", "File is required.");
         }
 
         await using var stream = new MemoryStream();
-        await file.CopyToAsync(stream, ct);
+        await form.File.CopyToAsync(stream, ct);
         var result = await _mediator.Send(new UploadKnowledgeDocumentCommand(
             organizationId,
             _tenant.UserId ?? Guid.Empty,
             stream.ToArray(),
-            file.FileName,
-            title,
-            language,
+            form.File.FileName,
+            form.Title,
+            form.Language,
             IdempotencyKey()), ct);
         return FromResult(result, accepted => StatusCode(StatusCodes.Status202Accepted, accepted));
     }
@@ -131,3 +129,13 @@ public sealed record KnowledgeAskRequest(
     IReadOnlyList<Guid>? DocumentIds,
     int? TopK,
     Guid? ConversationId);
+
+/// <summary>multipart/form-data upload body (§10.3): file + language? + title?.
+/// A single [FromForm] DTO (instead of separate [FromForm] parameters) so
+/// Swashbuckle can describe the file upload in the OpenAPI document —
+/// separate [FromForm] IFormFile parameters make swagger.json generation
+/// fail. The wire contract is unchanged (same field names).</summary>
+public sealed record UploadDocumentForm(
+    IFormFile File,
+    string? Language,
+    string? Title);
