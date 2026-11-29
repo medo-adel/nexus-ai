@@ -102,14 +102,13 @@ try
             Scheme = "bearer",
             BearerFormat = "JWT",
         });
-        // Microsoft.OpenApi 2.x: the requirement dictionary is keyed by
-        // OpenApiSecuritySchemeReference (constructed with the scheme id),
-        // not by an OpenApiSecurityScheme with a Reference property —
-        // OpenApiReference and the Reference property were removed in v2.
-        options.AddSecurityRequirement(new OpenApiSecurityRequirement
+        // Swashbuckle 10: AddSecurityRequirement takes a factory that receives
+        // the OpenApiDocument (verified in the v10.0.0 source), because the
+        // v2 reference needs its host document to resolve the scheme.
+        options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
         {
             {
-                new OpenApiSecuritySchemeReference("Bearer"),
+                new OpenApiSecuritySchemeReference("Bearer", document),
                 new List<string>()
             },
         });
