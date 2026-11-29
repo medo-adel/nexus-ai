@@ -1,0 +1,50 @@
+# NEXUS AI — production Compose overrides (Phase 8).
+#
+# Usage (from the repo root):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# NOTE: passing -f flags means docker-compose.override.yml (the dev
+# live-reload mounts) is NOT loaded — that is intentional. Production
+# never mounts host source into containers.
+#
+# What changes vs dev (docker-compose.yml), exactly:
+#   api / ai-service / frontend:
+#     ASPNETCORE_ENVIRONMENT / NEXUS_ENVIRONMENT: Development -> Production
+#     (the API then reads appsettings.Production.json; Serilog stays at
+#     Information, no Debug logging)
+#   frontend:
+#     dev image (node + ng serve on :4200) -> production image
+#     (multi-stage build + nginx on :80, with CSP headers — see
+#     infrastructure/docker/nginx.conf). Port stays 127.0.0.1:4200 on the
+#     host so bookmarks do not change; the container serves on :80.
+#   sqlserver / redis / rabbitmq / qdrant / ollama: unchanged.
+#
+# What does NOT change (still required, same as dev):
+#   .env with NEXUS_SA_PASSWORD (no default) and NEXUS_JWT_SECRET
+#   (>= 32 chars). No secret is baked into any image.
+#   All ports stay bound to 127.0.0.1 (localhost-only deployment).
+#
+# What production still lacks (open decisions, NOT solved here):
+#   - No domain / TLS yet — the deployment target is still local Docker
+#     until Mohamed chooses hosting. Do not expose port 4200 publicly
+#     without TLS + a real domain.
+#   - No billing/pricing — the product cannot be sold until decided.
+
+services:
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      NEXUS_ENVIRONMENT: Production
+
+  ai-service:
+    environment:
+      NEXUS_ENVIRONMENT: Production
+
+  frontend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/frontend.prod.Dockerfile
+    environment:
+      NEXUS_ENVIRONMENT: Production
+    ports:
+      - "127.0.0.1:4200:80"

@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Nexus.Api</RootNamespace>
+    <AssemblyName>Nexus.Api</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nexus.Application\Nexus.Application.csproj" />
+    <ProjectReference Include="..\Nexus.Infrastructure\Nexus.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <!--
+    NOTE (Phase 3): NuGet package versions below are believed to exist for
+    .NET 10 but are UNVERIFIED in this VM (no dotnet SDK / no NuGet access
+    here). Verify on Mohamed's device with `dotnet restore` / `dotnet build`
+    and pin to the versions that actually restore before calling this done.
+    - Microsoft.AspNetCore.Authentication.JwtBearer 10.0.0: JWT bearer auth.
+    - Microsoft.EntityFrameworkCore.Design 10.0.0: `dotnet ef` commands
+      (PrivateAssets: build-time only, not shipped).
+    - FluentValidation 11.11.0: ValidationException mapping in ExceptionMiddleware.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
+    <!-- Fixed 2026-11-29: Instrumentation.AspNetCore has no 1.11.2 release
+         (1.11.0, 1.11.1, then 1.12.0), so 1.11.2 caused NU1603 and NuGet
+         resolved 1.12.0 anyway. All three OTel packages are now pinned
+         to 1.12.0, a version that exists for each of them. -->
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.12.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.12.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.Console" Version="1.12.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="FluentValidation" Version="11.11.0" />
+  </ItemGroup>
+
+</Project>

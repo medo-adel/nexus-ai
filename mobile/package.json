@@ -1,0 +1,39 @@
+{
+  "name": "nexus-mobile",
+  "version": "0.7.0",
+  "private": true,
+  "description": "NEXUS AI mobile app (Phase 7B) — Ionic + Capacitor. Same versioned .NET API (/api/v1) as the web app; scope: auth, Knowledge Assistant Q&A with citations, approval inbox, execution status.",
+  "scripts": {
+    "build": "ng build",
+    "start": "ionic serve --port 8100 --host 0.0.0.0",
+    "serve": "ng serve --port 8100 --host 0.0.0.0",
+    "sync": "npx cap sync",
+    "test": "ng test --watch=false"
+  },
+  "dependencies": {
+    "@angular/animations": "~20.2.0",
+    "@angular/common": "~20.2.0",
+    "@angular/compiler": "~20.2.0",
+    "@angular/core": "~20.2.0",
+    "@angular/forms": "~20.2.0",
+    "@angular/platform-browser": "~20.2.0",
+    "@angular/platform-browser-dynamic": "~20.2.0",
+    "@angular/router": "~20.2.0",
+    "@capacitor/core": "^8.0.0",
+    "@ionic/angular": "~8.8.0",
+    "@microsoft/signalr": "^9.0.6",
+    "ionicons": "^8.0.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.8.0",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "~20.2.0",
+    "@angular/cli": "~20.2.0",
+    "@angular/compiler-cli": "~20.2.0",
+    "@capacitor/cli": "^8.0.0",
+    "@ionic/angular-toolkit": "^12.0.0",
+    "typescript": "~5.8.0"
+  },
+  "engines": { "node": ">=20.19.0" }
+}

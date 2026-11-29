@@ -1,0 +1,40 @@
+{
+  "dependencies": {
+    "@angular/animations": "~20.2.0",
+    "@angular/cdk": "~20.2.0",
+    "@angular/common": "~20.2.0",
+    "@angular/compiler": "~20.2.0",
+    "@angular/core": "~20.2.0",
+    "@angular/forms": "~20.2.0",
+    "@angular/material": "~20.2.0",
+    "@angular/platform-browser": "~20.2.0",
+    "@angular/platform-browser-dynamic": "~20.2.0",
+    "@angular/router": "~20.2.0",
+    "@microsoft/signalr": "^9.0.6",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.8.0",
+    "zone.js": "~0.15.0"
+  },
+  "description": "NEXUS AI portal \u2014 Angular 20 web app (Phase 7). All screens call the versioned .NET API (/api/v1) only; SignalR for live execution/approval updates; Arabic default + English.",
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^20.0.0",
+    "@angular/cli": "~20.2.0",
+    "@angular/compiler-cli": "~20.2.0",
+    "@playwright/test": "^1.55.0",
+    "typescript": "~5.8.0",
+    "@types/jasmine": "~5.1.0"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "name": "nexus-portal",
+  "private": true,
+  "scripts": {
+    "build": "ng build",
+    "start": "ng serve --port 4200 --host 0.0.0.0",
+    "test": "ng test --watch=false",
+    "test:e2e": "playwright test",
+    "watch": "ng build --watch --configuration development"
+  },
+  "version": "0.7.0"
+}

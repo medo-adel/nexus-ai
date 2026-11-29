@@ -1,0 +1,6 @@
+Employee Handbook — Leave and Work Policy (seeded test fixture)
+
+Annual leave is 21 working days per year. Every employee is entitled to 21 working days of paid annual leave per year of service.
+Working hours are 9am to 5pm, Sunday to Thursday. Friday and Saturday are the weekend.
+Health insurance is provided to all employees from the first day of work. The health insurance covers the employee and their family.
+Salary is paid on the last day of every month. The salary is transferred to the employee's bank account.

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Nexus.Infrastructure</RootNamespace>
+    <AssemblyName>Nexus.Infrastructure</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nexus.Application\Nexus.Application.csproj" />
+    <ProjectReference Include="..\Nexus.Domain\Nexus.Domain.csproj" />
+  </ItemGroup>
+
+  <!-- HttpContextAccessor (ICurrentTenant) needs the ASP.NET Core shared framework. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!--
+    NOTE (Phase 3, fixed 2026-11-29): Microsoft.AspNetCore.Identity must NOT
+    be referenced as a NuGet package — there is no 10.0.0 version of it
+    (NuGet stops at 2.3.14) and NU1510 says it is already in the shared
+    framework. PasswordHasher<T> comes from the FrameworkReference
+    Microsoft.AspNetCore.App above, so no package reference is needed.
+    - Microsoft.EntityFrameworkCore.* 10.0.0: EF Core for .NET 10.
+    - StackExchange.Redis 2.8.16: Redis rate-limit / idempotency store.
+    - RabbitMQ.Client 7.1.2 (Phase 4, UNVERIFIED): outbox relay +
+      execution-event consumer. 7.x async API (CreateConnectionAsync,
+      CreateChannelAsync, BasicPublishAsync, AsyncEventingBasicConsumer).
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.0" />
+    <!-- UseInMemoryDatabase (test seam in DependencyInjection): verified on NuGet, version 10.0.0 exists. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.0" />
+    <PackageReference Include="StackExchange.Redis" Version="2.8.16" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.1.2" />
+  </ItemGroup>
+
+</Project>

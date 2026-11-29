@@ -1,0 +1,58 @@
+# NEXUS AI — .gitignore (Phase 2)
+# Secrets: never commit a real .env
+.env
+.env.local
+*.env
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.userosscache
+*.sln.docstates
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker / local data volumes
+# (named volumes live in Docker, but guard against local bind data)
+data/
+*.db
+
+# Backups (contain a database .bak — never commit)
+backups/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Mobile (Capacitor) build output
+www/
+
+# Frontend test coverage
+coverage/

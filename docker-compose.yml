@@ -1,0 +1,269 @@
+# NEXUS AI — Phase 2 local Docker Compose stack.
+# Local development only. All ports are bound to 127.0.0.1 (localhost only).
+# No TLS, no domain, no production deployment in Phase 2.
+# Requires a .env file at the repo root (copy infrastructure/env/.env.example).
+# NEXUS_SA_PASSWORD is REQUIRED — compose fails with a clear message if unset.
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: nexus-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${NEXUS_SA_PASSWORD:?set NEXUS_SA_PASSWORD in .env}
+      MSSQL_PID: Developer
+    ports:
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    # NOTE: the SQL Server image does NOT auto-run scripts from a mounted
+    # folder. infrastructure/docker/sqlserver/init/01-create-database.sql is
+    # kept for manual use / reference; database creation is handled by
+    # migrations in a later phase.
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q \"SELECT 1\" || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -Q \"SELECT 1\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - nexus-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: nexus-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - nexus-net
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: nexus-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${NEXUS_RABBITMQ_USERNAME:-guest}
+      RABBITMQ_DEFAULT_PASS: ${NEXUS_RABBITMQ_PASSWORD:-guest}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./infrastructure/docker/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - nexus-net
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: nexus-qdrant
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - qdrant-data:/qdrant/storage
+      - ./infrastructure/docker/qdrant/config.yaml:/qdrant/config/config.yaml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:6333/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - nexus-net
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: nexus-ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      # `ollama list` talks to the local server, so it proves the API is up.
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - nexus-net
+    # No model pull in compose itself — run infrastructure/scripts/seed-ollama.sh
+    # after the stack is up. It pulls nomic-embed-text:latest and qwen2.5-coder:7b.
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: ../infrastructure/docker/api.Dockerfile
+    container_name: nexus-api
+    environment:
+      ASPNETCORE_URLS: http://+:5000
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__NexusDb: "Server=sqlserver,1433;Database=NexusDb;User Id=sa;Password=${NEXUS_SA_PASSWORD:?set NEXUS_SA_PASSWORD in .env};TrustServerCertificate=True"
+      NEXUS_ENVIRONMENT: ${NEXUS_ENVIRONMENT:-Development}
+      NEXUS_API_URL: ${NEXUS_API_URL:-http://localhost:5000}
+      # Phase 6 fix: the api container must reach the ai-service CONTAINER,
+      # not localhost (itself). The DI registration reads this flat env var
+      # first. The ai-service's own + the frontend's lines stay localhost.
+      NEXUS_AI_SERVICE_URL: ${NEXUS_AI_SERVICE_URL:-http://ai-service:8000}
+      NEXUS_OLLAMA_URL: ${NEXUS_OLLAMA_URL:-http://localhost:11434}
+      NEXUS_OLLAMA_GENERATION_MODEL: ${NEXUS_OLLAMA_GENERATION_MODEL:-qwen2.5-coder:7b}
+      NEXUS_OLLAMA_EMBEDDING_MODEL: ${NEXUS_OLLAMA_EMBEDDING_MODEL:-nomic-embed-text:latest}
+      NEXUS_OLLAMA_TIMEOUT_SECONDS: ${NEXUS_OLLAMA_TIMEOUT_SECONDS:-120}
+      NEXUS_QDRANT_URL: ${NEXUS_QDRANT_URL:-http://localhost:6333}
+      NEXUS_REDIS_CONNECTION: ${NEXUS_REDIS_CONNECTION:-localhost:6379}
+      NEXUS_RABBITMQ_HOST: ${NEXUS_RABBITMQ_HOST:-localhost}
+      NEXUS_RABBITMQ_PORT: ${NEXUS_RABBITMQ_PORT:-5672}
+      NEXUS_RABBITMQ_USERNAME: ${NEXUS_RABBITMQ_USERNAME:-guest}
+      NEXUS_RABBITMQ_PASSWORD: ${NEXUS_RABBITMQ_PASSWORD:-guest}
+      NEXUS_LOG_LEVEL: ${NEXUS_LOG_LEVEL:-Information}
+      # Phase 5: where uploaded knowledge bytes live. The knowledge-data
+      # volume is mounted at the SAME path in the api and ai-service
+      # containers, so ingestion can read the bytes the API stored.
+      NEXUS_KNOWLEDGE_STORAGE_PATH: ${NEXUS_KNOWLEDGE_STORAGE_PATH:-/app/data/knowledge}
+      # JWT signing secret (Phase 3). Empty in .env means the API generates an
+      # ephemeral DEVELOPMENT-ONLY key and logs a loud warning (tokens will
+      # not survive a restart). Set a long random secret in .env for real use.
+      NEXUS_JWT_SECRET: ${NEXUS_JWT_SECRET:-}
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - knowledge-data:/app/data/knowledge
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:5000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - nexus-net
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: ../infrastructure/docker/ai-service.Dockerfile
+    container_name: nexus-ai-service
+    environment:
+      NEXUS_ENVIRONMENT: ${NEXUS_ENVIRONMENT:-Development}
+      NEXUS_API_URL: ${NEXUS_API_URL:-http://localhost:5000}
+      NEXUS_AI_SERVICE_URL: ${NEXUS_AI_SERVICE_URL:-http://localhost:8000}
+      NEXUS_OLLAMA_URL: ${NEXUS_OLLAMA_URL:-http://localhost:11434}
+      NEXUS_OLLAMA_GENERATION_MODEL: ${NEXUS_OLLAMA_GENERATION_MODEL:-qwen2.5-coder:7b}
+      NEXUS_OLLAMA_EMBEDDING_MODEL: ${NEXUS_OLLAMA_EMBEDDING_MODEL:-nomic-embed-text:latest}
+      NEXUS_OLLAMA_TIMEOUT_SECONDS: ${NEXUS_OLLAMA_TIMEOUT_SECONDS:-120}
+      NEXUS_MODEL_SUPERVISOR: ${NEXUS_MODEL_SUPERVISOR:-}
+      NEXUS_MODEL_PLANNING: ${NEXUS_MODEL_PLANNING:-}
+      NEXUS_MODEL_RESEARCH: ${NEXUS_MODEL_RESEARCH:-}
+      NEXUS_MODEL_DEVELOPER: ${NEXUS_MODEL_DEVELOPER:-}
+      NEXUS_MODEL_DATABASE: ${NEXUS_MODEL_DATABASE:-}
+      NEXUS_MODEL_TESTING: ${NEXUS_MODEL_TESTING:-}
+      NEXUS_MODEL_REVIEWER: ${NEXUS_MODEL_REVIEWER:-}
+      NEXUS_MODEL_DOCUMENTATION: ${NEXUS_MODEL_DOCUMENTATION:-}
+      NEXUS_MODEL_ANALYST: ${NEXUS_MODEL_ANALYST:-}
+      NEXUS_QDRANT_URL: ${NEXUS_QDRANT_URL:-http://localhost:6333}
+      NEXUS_REDIS_CONNECTION: ${NEXUS_REDIS_CONNECTION:-localhost:6379}
+      NEXUS_RABBITMQ_ENABLED: ${NEXUS_RABBITMQ_ENABLED:-true}
+      NEXUS_RABBITMQ_HOST: ${NEXUS_RABBITMQ_HOST:-localhost}
+      NEXUS_RABBITMQ_PORT: ${NEXUS_RABBITMQ_PORT:-5672}
+      NEXUS_RABBITMQ_USERNAME: ${NEXUS_RABBITMQ_USERNAME:-guest}
+      NEXUS_RABBITMQ_PASSWORD: ${NEXUS_RABBITMQ_PASSWORD:-guest}
+      NEXUS_CHECKPOINT_DB_PATH: ${NEXUS_CHECKPOINT_DB_PATH:-/app/data/checkpoints.sqlite}
+      # Phase 5 (RAG): shared knowledge volume path, Qdrant vector size
+      # (768 is the EXPECTED size for nomic-embed-text — verify against
+      # the running model, see ADR-011), chunking + retrieval defaults.
+      NEXUS_KNOWLEDGE_STORAGE_PATH: ${NEXUS_KNOWLEDGE_STORAGE_PATH:-/app/data/knowledge}
+      NEXUS_QDRANT_VECTOR_SIZE: ${NEXUS_QDRANT_VECTOR_SIZE:-768}
+      NEXUS_RAG_CHUNK_TOKENS: ${NEXUS_RAG_CHUNK_TOKENS:-1000}
+      NEXUS_RAG_OVERLAP_TOKENS: ${NEXUS_RAG_OVERLAP_TOKENS:-200}
+      NEXUS_RAG_TOP_K: ${NEXUS_RAG_TOP_K:-5}
+      NEXUS_SMTP_HOST: ${NEXUS_SMTP_HOST:-}
+      NEXUS_SMTP_PORT: ${NEXUS_SMTP_PORT:-587}
+      NEXUS_SMTP_USERNAME: ${NEXUS_SMTP_USERNAME:-}
+      NEXUS_SMTP_PASSWORD: ${NEXUS_SMTP_PASSWORD:-}
+      NEXUS_SMTP_FROM_ADDRESS: ${NEXUS_SMTP_FROM_ADDRESS:-}
+      NEXUS_SMTP_USE_TLS: ${NEXUS_SMTP_USE_TLS:-true}
+      NEXUS_SQLSERVER_CONNECTION: ${NEXUS_SQLSERVER_CONNECTION:-}
+      NEXUS_WEB_SEARCH_MAX_RESULTS: ${NEXUS_WEB_SEARCH_MAX_RESULTS:-5}
+      NEXUS_WEB_SEARCH_TIMEOUT_SECONDS: ${NEXUS_WEB_SEARCH_TIMEOUT_SECONDS:-10}
+      NEXUS_MAX_EXECUTION_SECONDS: ${NEXUS_MAX_EXECUTION_SECONDS:-3600}
+      NEXUS_MAX_ITERATIONS: ${NEXUS_MAX_ITERATIONS:-50}
+      NEXUS_LOG_LEVEL: ${NEXUS_LOG_LEVEL:-Information}
+    volumes:
+      # Persists the LangGraph checkpoint SQLite file (resume-after-restart).
+      - ai-service-data:/app/data
+      # Phase 5: uploaded knowledge bytes, shared with the api container.
+      - knowledge-data:/app/data/knowledge
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      ollama:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      # Python itself is guaranteed in this image, so use urllib (no curl/wget dependency).
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - nexus-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../infrastructure/docker/frontend.Dockerfile
+    container_name: nexus-frontend
+    environment:
+      NEXUS_ENVIRONMENT: ${NEXUS_ENVIRONMENT:-Development}
+      NEXUS_API_URL: ${NEXUS_API_URL:-http://localhost:5000}
+      NEXUS_AI_SERVICE_URL: ${NEXUS_AI_SERVICE_URL:-http://localhost:8000}
+    ports:
+      - "127.0.0.1:4200:4200"
+    depends_on:
+      api:
+        condition: service_started
+    networks:
+      - nexus-net
+    # No healthcheck for frontend in Phase 2 (dev server only).
+
+networks:
+  nexus-net:
+    driver: bridge
+
+volumes:
+  sqlserver-data:
+  redis-data:
+  rabbitmq-data:
+  qdrant-data:
+  ollama-data:
+  ai-service-data:
+  knowledge-data:

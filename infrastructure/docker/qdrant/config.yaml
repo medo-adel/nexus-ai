@@ -1,0 +1,12 @@
+# NEXUS AI — Qdrant local config (Phase 2). Minimal local config only.
+# Collection schema (vectors, distance, payload indexes) is Phase 5 —
+# nothing about collections is defined here.
+service:
+  # Bind only inside the container; the host port is bound to 127.0.0.1 in compose.
+  host: 0.0.0.0
+  http_port: 6333
+  grpc_port: 6334
+storage:
+  storage_path: /qdrant/storage
+cluster:
+  enabled: false

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Nexus.Domain</RootNamespace>
+    <AssemblyName>Nexus.Domain</AssemblyName>
+  </PropertyGroup>
+
+  <!-- No dependencies by design: the Domain layer depends on nothing. -->
+
+</Project>

@@ -1,0 +1,28 @@
+# NEXUS AI — local-only Compose overrides (Phase 2).
+# This file is LOCAL-ONLY and is NEVER used for production.
+# Docker Compose loads it automatically alongside docker-compose.yml
+# when both files are in the repo root. It adds live code-reload mounts
+# for the three built services so edits on the host are reflected
+# without rebuilding the image. It changes nothing about ports,
+# networks, volumes, or environment variables.
+#
+# If a mount below does not exist yet on the host (e.g. backend/src),
+# create the folder first or remove that mount — Compose fails on a
+# missing bind-mount source.
+
+services:
+  api:
+    volumes:
+      # Live reload for the .NET API in dev (dotnet watch is started
+      # by the developer inside the container, or rebuild on change).
+      - ./backend:/src:ro
+  ai-service:
+    volumes:
+      # Live reload for the Python AI service (uvicorn --reload).
+      - ./ai-service:/app
+  frontend:
+    volumes:
+      # Live reload for the Angular dev server (ng serve watches files).
+      - ./frontend:/app
+      # Keep node_modules inside the container, not overwritten by the host mount.
+      - /app/node_modules

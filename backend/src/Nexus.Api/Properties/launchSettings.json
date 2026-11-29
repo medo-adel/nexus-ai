@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "Nexus.Api": {
+      "applicationUrl": "http://localhost:5000",
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5000",
+        "NEXUS_AI_SERVICE_URL": "http://localhost:8000",
+        "NEXUS_API_URL": "http://localhost:5000",
+        "NEXUS_ENVIRONMENT": "Development",
+        "NEXUS_OLLAMA_URL": "http://localhost:11434",
+        "NEXUS_QDRANT_URL": "http://localhost:6333",
+        "NEXUS_RABBITMQ_HOST": "localhost",
+        "NEXUS_REDIS_CONNECTION": "localhost:6379",
+        "NEXUS_SQLSERVER_CONNECTION": "Server=localhost,1433;Database=NexusDb;Trusted_Connection=True;TrustServerCertificate=True"
+      },
+      "launchBrowser": false
+    }
+  }
+}
