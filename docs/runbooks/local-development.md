@@ -60,8 +60,11 @@ syntax. Run them once on your device and report any error back.
 
 ## Phase 3: database + first organization (after the stack is up)
 
-The API creates the permission catalog at startup (idempotent). Apply
-the Phase 3 migration and register the first organization:
+The API applies pending EF Core migrations at startup (creating the
+NexusDb database when it does not exist yet) and seeds the permission
+catalog (idempotent). If the startup log ever shows a migration failure
+(e.g. SQL Server not reachable yet), apply them by hand instead, then
+register the first organization:
 
 ```powershell
 cd backend
