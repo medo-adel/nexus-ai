@@ -4,6 +4,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Nexus.Api.Authorization;
 using Nexus.Api.Health;
@@ -18,6 +19,7 @@ using Nexus.Infrastructure;
 using Nexus.Infrastructure.Approvals;
 using Nexus.Infrastructure.Identity;
 using Nexus.Infrastructure.Messaging;
+using Nexus.Infrastructure.Persistence;
 using Nexus.Infrastructure.Retention;
 using OpenTelemetry.Trace;
 using Serilog;
@@ -189,6 +191,26 @@ try
     // unhealthy->503); the Python side is unchanged in Phase 3, so its
     // wording alignment is still open — see docs/handover/phase3.md.
     app.MapHealthEndpoints();
+
+    // Apply any pending EF Core migrations at startup (creates the NexusDb
+    // database when it does not exist yet, then applies the Phase 3-6
+    // migrations). Previously a bare `dotnet run` failed with SqlException
+    // 4060 ("Cannot open database NexusDb") until the operator ran
+    // `dotnet ef database update` by hand; the API now does it itself.
+    // A failure here (e.g. SQL Server still starting, or insufficient
+    // permission to CREATE DATABASE) is logged, not fatal, like seeding
+    // below: /ready reports the dependency and the API stays up.
+    try
+    {
+        using var migrateScope = app.Services.CreateScope();
+        var db = migrateScope.ServiceProvider.GetRequiredService<NexusDbContext>();
+        await db.Database.MigrateAsync();
+        Log.Information("Database migrations applied (or already up to date).");
+    }
+    catch (Exception ex)
+    {
+        Log.Warning(ex, "Database migration failed — the API is up but org creation will fail until SQL Server is reachable and migrations can apply. Run `dotnet ef database update` by hand for the full error.");
+    }
 
     // Seed the global permission catalog (idempotent). A failure here (e.g.
     // SQL Server still starting) is logged, not fatal: /ready reports the
